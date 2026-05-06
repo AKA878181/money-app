@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>💰 入金出金紀錄</title>
+
+<style>
+body{
+    background:#111;
+    color:white;
+    font-family:Arial,sans-serif;
+    padding:20px;
+}
+
+h1{text-align:center;}
+
+.box{
+    background:#222;
+    padding:15px;
+    border-radius:15px;
+}
+
+label{
+    display:block;
+    margin-top:15px;
+    margin-bottom:8px;
+    font-size:18px;
+}
+
+input{
+    width:100%;
+    padding:16px;
+    border:none;
+    border-radius:12px;
+    font-size:24px;
+    box-sizing:border-box;
+    background:white;
+    color:black;
+}
+
+input.active{
+    outline:4px solid #00c896;
+}
+
+button{
+    width:100%;
+    padding:15px;
+    margin-top:15px;
+    border:none;
+    border-radius:12px;
+    font-size:22px;
+    font-weight:bold;
+}
+
+.addBtn{background:#00c896;color:white;}
+.deleteBtn{background:#ff4d4d;color:white;}
+
+.summary{
+    margin-top:25px;
+    line-height:2;
+    font-size:20px;
+}
+
+.record{
+    margin-top:15px;
+    background:#333;
+    padding:15px;
+    border-radius:12px;
+    line-height:1.8;
+}
+
+.profit{color:#00ff99;font-weight:bold;}
+.loss{color:#ff6666;font-weight:bold;}
+
+.keyboard{
+    margin-top:20px;
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:10px;
+}
+
+.key{
+    background:#444;
+    color:white;
+    font-size:26px;
+    padding:18px;
+    border-radius:12px;
+}
+
+.backspace{background:#ff9800;}
+.clearKey{background:#666;}
+
+.smallDelete{
+    background:#ff4d4d;
+    color:white;
+    font-size:16px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>💰 入金出金紀錄</h1>
+
+<div class="box">
+
+<label>日期</label>
+<input type="date" id="date">
+
+<label>今日入金</label>
+<input id="deposit" placeholder="點這裡輸入入金" readonly onclick="selectInput('deposit')">
+
+<label>今日出金</label>
+<input id="withdraw" placeholder="點這裡輸入出金" readonly onclick="selectInput('withdraw')">
+
+<div class="keyboard">
+    <button class="key" onclick="pressNum('1')">1</button>
+    <button class="key" onclick="pressNum('2')">2</button>
+    <button class="key" onclick="pressNum('3')">3</button>
+
+    <button class="key" onclick="pressNum('4')">4</button>
+    <button class="key" onclick="pressNum('5')">5</button>
+    <button class="key" onclick="pressNum('6')">6</button>
+
+    <button class="key" onclick="pressNum('7')">7</button>
+    <button class="key" onclick="pressNum('8')">8</button>
+    <button class="key" onclick="pressNum('9')">9</button>
+
+    <button class="key clearKey" onclick="clearInput()">清除</button>
+    <button class="key" onclick="pressNum('0')">0</button>
+    <button class="key backspace" onclick="backspace()">⌫</button>
+</div>
+
+<button class="addBtn" onclick="addRecord()">新增紀錄</button>
+
+<button class="deleteBtn" onclick="clearAll()">刪除全部紀錄</button>
+
+<div class="summary" id="summary">
+📊 本月統計<br><br>
+總入金：0 元<br>
+總出金：0 元<br><br>
+✅ 本月總盈利：0 元<br>
+💰 累積盈利：0 元
+</div>
+
+<div id="records"></div>
+
+</div>
+
+<script>
+let data = JSON.parse(localStorage.getItem("moneyRecords")) || [];
+let currentInput = "deposit";
+
+function saveData(){
+    localStorage.setItem("moneyRecords", JSON.stringify(data));
+}
+
+function selectInput(id){
+    currentInput = id;
+
+    document.getElementById("deposit").classList.remove("active");
+    document.getElementById("withdraw").classList.remove("active");
+
+    document.getElementById(id).classList.add("active");
+}
+
+function pressNum(num){
+    const input = document.getElementById(currentInput);
+    input.value += num;
+}
+
+function backspace(){
+    const input = document.getElementById(currentInput);
+    input.value = input.value.slice(0,-1);
+}
+
+function clearInput(){
+    document.getElementById(currentInput).value = "";
+}
+
+function addRecord(){
+    const date = document.getElementById("date").value;
+    const deposit = Number(document.getElementById("deposit").value) || 0;
+    const withdraw = Number(document.getElementById("withdraw").value) || 0;
+
+    if(date === ""){
+        alert("請選擇日期");
+        return;
+    }
+
+    const profit = withdraw - deposit;
+
+    data.push({
+        date,
+        deposit,
+        withdraw,
+        profit
+    });
+
+    saveData();
+    updateScreen();
+
+    document.getElementById("deposit").value = "";
+    document.getElementById("withdraw").value = "";
+}
+
+function deleteOne(index){
+    data.splice(index,1);
+    saveData();
+    updateScreen();
+}
+
+function clearAll(){
+    if(confirm("確定要刪除全部紀錄嗎？")){
+        data = [];
+        saveData();
+        updateScreen();
+    }
+}
+
+function updateScreen(){
+    let totalDeposit = 0;
+    let totalWithdraw = 0;
+    let totalProfit = 0;
+    let html = "";
+
+    data.forEach((item,index)=>{
+        totalDeposit += item.deposit;
+        totalWithdraw += item.withdraw;
+        totalProfit += item.profit;
+
+        html += `
+        <div class="record">
+        第 ${index + 1} 天<br>
+        日期：${item.date}<br>
+        入金：${item.deposit} 元<br>
+        出金：${item.withdraw} 元<br>
+        ${
+            item.profit >= 0
+            ? `<span class="profit">本日盈利：${item.profit} 元</span>`
+            : `<span class="loss">本日虧損：${item.profit} 元</span>`
+        }
+        <br>
+        累積盈利：${totalProfit} 元
+        <br>
+        <button class="smallDelete" onclick="deleteOne(${index})">刪除這筆</button>
+        </div>
+        `;
+    });
+
+    document.getElementById("records").innerHTML = html;
+
+    document.getElementById("summary").innerHTML = `
+    📊 本月統計<br><br>
+    總入金：${totalDeposit} 元<br>
+    總出金：${totalWithdraw} 元<br><br>
+    ${
+        totalProfit >= 0
+        ? `✅ 本月總盈利：${totalProfit} 元`
+        : `❌ 本月總虧損：${totalProfit} 元`
+    }
+    <br>
+    💰 累積盈利：${totalProfit} 元
+    `;
+}
+
+selectInput("deposit");
+updateScreen();
+</script>
+
+</body>
+</html>
