@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
+<title>百家樂算牌 APP</title>
+
+<style>
+*{
+  box-sizing:border-box;
+  -webkit-tap-highlight-color:transparent;
+}
+
+body{
+  margin:0;
+  font-family:Arial,"Noto Sans TC",sans-serif;
+  background:#0b0b0b;
+  color:white;
+}
+
+.app{
+  max-width:430px;
+  margin:auto;
+  min-height:100vh;
+  padding:15px;
+  background:linear-gradient(180deg,#111,#050505);
+}
+
+.header{
+  text-align:center;
+  padding:15px 0;
+  font-size:26px;
+  font-weight:bold;
+}
+
+.card{
+  background:#1b1b1b;
+  border-radius:18px;
+  padding:15px;
+  margin-bottom:14px;
+  box-shadow:0 4px 15px rgba(0,0,0,.4);
+}
+
+.current{
+  text-align:center;
+  font-size:22px;
+  color:#2ecc71;
+  font-weight:bold;
+  margin-bottom:12px;
+}
+
+.row{
+  display:flex;
+  gap:10px;
+}
+
+button{
+  border:none;
+  border-radius:14px;
+  padding:15px;
+  font-size:18px;
+  font-weight:bold;
+  color:white;
+  background:#333;
+}
+
+.row button{
+  flex:1;
+}
+
+button.active{
+  background:#2ecc71;
+}
+
+label{
+  font-size:17px;
+  color:#ccc;
+}
+
+input{
+  width:100%;
+  margin-top:8px;
+  padding:16px;
+  font-size:22px;
+  border:none;
+  border-radius:14px;
+  background:#2a2a2a;
+  color:white;
+}
+
+input.active{
+  outline:3px solid #2ecc71;
+}
+
+.keyboard{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:10px;
+}
+
+.card-btn{
+  height:60px;
+  font-size:24px;
+  background:#292929;
+}
+
+.plus{border:2px solid #2ecc71;}
+.minus{border:2px solid #e74c3c;}
+.zero{border:2px solid #777;}
+
+.main-btn{
+  width:100%;
+  margin-top:10px;
+}
+
+.calc{background:#2ecc71;}
+.back{background:#3498db;}
+.clear{background:#f39c12;}
+.reset{background:#e74c3c;}
+
+.result{
+  font-size:20px;
+  line-height:1.8;
+}
+
+.history{
+  margin-top:10px;
+  padding-top:10px;
+  border-top:1px solid #444;
+  color:#ddd;
+}
+
+.small{
+  font-size:15px;
+  color:#999;
+  text-align:center;
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+  <div class="header">百家樂算牌 APP</div>
+
+  <div class="card">
+    <div class="current" id="currentText">目前輸入：莊家</div>
+
+    <div class="row">
+      <button id="selectBanker" class="active" onclick="selectTarget('banker')">莊家</button>
+      <button id="selectPlayer" onclick="selectTarget('player')">閒家</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <label>莊家牌，最多 3 張</label>
+    <input id="banker" readonly onclick="selectTarget('banker')" placeholder="點這裡輸入莊家">
+  </div>
+
+  <div class="card">
+    <label>閒家牌，最多 3 張</label>
+    <input id="player" readonly onclick="selectTarget('player')" placeholder="點這裡輸入閒家">
+  </div>
+
+  <div class="card">
+    <div class="keyboard">
+      <button class="card-btn plus" onclick="addCard('A')">A</button>
+      <button class="card-btn plus" onclick="addCard('2')">2</button>
+      <button class="card-btn plus" onclick="addCard('3')">3</button>
+      <button class="card-btn plus" onclick="addCard('4')">4</button>
+
+      <button class="card-btn minus" onclick="addCard('5')">5</button>
+      <button class="card-btn minus" onclick="addCard('6')">6</button>
+      <button class="card-btn minus" onclick="addCard('7')">7</button>
+      <button class="card-btn minus" onclick="addCard('8')">8</button>
+
+      <button class="card-btn minus" onclick="addCard('9')">9</button>
+      <button class="card-btn zero" onclick="addCard('10')">10</button>
+      <button class="card-btn zero" onclick="addCard('J')">J</button>
+      <button class="card-btn zero" onclick="addCard('Q')">Q</button>
+
+      <button class="card-btn zero" onclick="addCard('K')">K</button>
+    </div>
+
+    <button class="main-btn back" onclick="deleteLastCard()">刪除上一張</button>
+    <button class="main-btn clear" onclick="clearCurrentInput()">清空目前欄位</button>
+  </div>
+
+  <button class="main-btn calc" onclick="calculate()">計算本局</button>
+  <button class="main-btn reset" onclick="resetAll()">全部歸零</button>
+
+  <div class="card result" id="result">
+    本局結果會顯示在這裡
+  </div>
+
+  <div class="small">
+    可用手機瀏覽器加入主畫面，像 APP 一樣使用
+  </div>
+
+</div>
+
+<script>
+let totalCount = 0;
+let roundNumber = 0;
+let history = [];
+let currentTarget = "banker";
+
+function selectTarget(target){
+  currentTarget = target;
+
+  document.getElementById("selectBanker").classList.remove("active");
+  document.getElementById("selectPlayer").classList.remove("active");
+  document.getElementById("banker").classList.remove("active");
+  document.getElementById("player").classList.remove("active");
+
+  if(target === "banker"){
+    document.getElementById("selectBanker").classList.add("active");
+    document.getElementById("banker").classList.add("active");
+    document.getElementById("currentText").innerText = "目前輸入：莊家";
+  }else{
+    document.getElementById("selectPlayer").classList.add("active");
+    document.getElementById("player").classList.add("active");
+    document.getElementById("currentText").innerText = "目前輸入：閒家";
+  }
+}
+
+function addCard(card){
+  let input = document.getElementById(currentTarget);
+  let cards = input.value.trim() === "" ? [] : input.value.split(",");
+
+  if(cards.length >= 3){
+    alert("最多只能輸入 3 張牌");
+    return;
+  }
+
+  cards.push(card);
+  input.value = cards.join(",");
+}
+
+function deleteLastCard(){
+  let input = document.getElementById(currentTarget);
+  if(!input.value.trim()) return;
+
+  let cards = input.value.split(",");
+  cards.pop();
+  input.value = cards.join(",");
+}
+
+function clearCurrentInput(){
+  document.getElementById(currentTarget).value = "";
+}
+
+function cardValue(card){
+  card = card.trim().toUpperCase();
+
+  if(card === "A") return 1;
+  if(["2","3","4"].includes(card)) return 1;
+  if(["5","6","7","8","9"].includes(card)) return -1;
+  if(["10","J","Q","K"].includes(card)) return 0;
+
+  return 0;
+}
+
+function formatNumber(num){
+  if(num < 0){
+    return "(" + num + ")";
+  }
+  return num;
+}
+
+function calculateHand(cardsText){
+  if(!cardsText.trim()){
+    return {
+      formula:"0",
+      score:0
+    };
+  }
+
+  let cards = cardsText.split(",");
+  let values = [];
+  let score = 0;
+
+  for(let card of cards){
+    let value = cardValue(card);
+    values.push(value);
+    score += value;
+  }
+
+  return {
+    formula:values.map(formatNumber).join("+"),
+    score:score
+  };
+}
+
+function calculate(){
+  let bankerText = document.getElementById("banker").value;
+  let playerText = document.getElementById("player").value;
+
+  let banker = calculateHand(bankerText);
+  let player = calculateHand(playerText);
+
+  let roundCount = banker.score + player.score;
+
+  totalCount += roundCount;
+  roundNumber++;
+
+  history.push(`第${roundNumber}局：${roundCount}`);
+
+  document.getElementById("result").innerHTML = `
+    閒家：${player.formula} = ${player.score}<br>
+    莊家：${banker.formula} = ${banker.score}<br><br>
+
+    本局 = ${roundCount}<br>
+    累積 = ${totalCount}
+
+    <div class="history">
+      ${history.join("<br>")}
+    </div>
+  `;
+
+  document.getElementById("banker").value = "";
+  document.getElementById("player").value = "";
+  selectTarget("banker");
+}
+
+function resetAll(){
+  totalCount = 0;
+  roundNumber = 0;
+  history = [];
+
+  document.getElementById("banker").value = "";
+  document.getElementById("player").value = "";
+  document.getElementById("result").innerHTML = "已全部歸零";
+
+  selectTarget("banker");
+}
+
+selectTarget("banker");
+</script>
+
+</body>
+</html>
